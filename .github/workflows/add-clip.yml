@@ -1,0 +1,31 @@
+name: Add coach clip
+# Triggered by Dad's iOS Shortcut (repository_dispatch). Payload: {"url": "...", "note": "..."}
+on:
+  repository_dispatch:
+    types: [add-clip, remove-clip]
+permissions:
+  contents: write
+concurrency:
+  group: clips
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update clips.json
+        env:
+          ACTION: ${{ github.event.action }}
+          CLIP_URL: ${{ github.event.client_payload.url }}
+          CLIP_NOTE: ${{ github.event.client_payload.note }}
+        run: python3 .github/scripts/clips.py
+      - name: Commit
+        run: |
+          git config user.name "Coach Clips Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add clips.json
+          git diff --cached --quiet && echo "No change" && exit 0
+          git commit -m "Coach clip: ${ACTION}"
+          git push
+        env:
+          ACTION: ${{ github.event.action }}
