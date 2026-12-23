@@ -178,6 +178,26 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .two{display:grid;grid-template-columns:1fr 90px;gap:8px}
 .txt{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:18px;color:var(--ink);font-family:var(--ui);width:100%;-webkit-user-select:text;user-select:text}
 video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
+/* TV Time: no-camera follow-along */
+#tv{position:fixed;inset:0;z-index:15;background:var(--deep);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;transition:background .25s}
+#tv.work{background:#0d5a3b}#tv.switch{background:#5a4300}
+.tvtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tvtop b{font-family:var(--jersey);font-weight:400;color:var(--gold);font-size:22px}
+.tvbar{height:10px;border-radius:9px;background:rgba(0,0,0,.35);margin:12px 0;overflow:hidden;flex:none}.tvbar i{display:block;height:100%;width:0;background:var(--gold)}
+.tvrun{flex:1;display:grid;place-items:center;align-content:center;text-align:center;gap:6px;min-height:0}
+.tvph{font-weight:800;letter-spacing:4px;font-size:20px;color:var(--cream)}
+.tvname{font-family:var(--jersey);color:var(--gold);font-size:clamp(34px,8.5vw,72px);line-height:1.05;-webkit-text-stroke:1px #fff}
+.tvsub{font-size:clamp(20px,3.6vw,28px);font-weight:600;color:var(--cream);max-width:640px;line-height:1.2;min-height:2.4em}
+.tvclock{font-family:var(--jersey);font-size:clamp(90px,24vw,190px);line-height:1;color:#fff;font-variant-numeric:tabular-nums}
+.tvfig{height:clamp(130px,26vh,260px)}
+.tvnext{font-weight:700;font-size:18px;color:var(--cream);opacity:.85;min-height:1.3em}
+.tvbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(560px,100%);margin:10px auto 0;flex:none}.tvbtns .full{grid-column:1/-1}
+.tvhome{width:min(560px,100%);margin:auto;display:flex;flex-direction:column;gap:12px}
+.tvhome h2{font-family:var(--jersey);font-weight:400;color:var(--gold);font-size:34px}
+.tvhome p{font-size:19px;line-height:1.3;color:var(--cream)}
+.tvstreak{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tvlist{background:var(--green);border:1px solid var(--line);border-radius:14px;padding:6px 14px}.tvlist div{padding:7px 0;border-bottom:1px solid var(--line);font-size:18px;display:flex;justify-content:space-between;gap:10px}.tvlist div:last-child{border:0}.tvlist b{color:var(--gold)}
+@media (orientation:landscape) and (max-height:520px){.tvrun{grid-template-columns:auto auto;column-gap:30px}.tvfig{grid-row:1/6}.tvclock{font-size:64px}.tvname{font-size:28px;line-height:1.25;-webkit-text-stroke:0}.tvsub{font-size:17px;min-height:0}.tvph{font-size:15px}.tvnext{font-size:15px}.tvrun{gap:4px 30px}.tvfig{height:46vh}}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000;color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;font-size:17px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:.94}
 </style>
@@ -307,6 +327,7 @@ video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
     <button class="go" id="closeClips">Done</button>
   </div>
 </div>
+<div class="hidden" id="tv" role="dialog" aria-label="TV Time"></div>
 <div class="toast" id="toast"></div>
 
 <script src="/shared/voicepack.js"></script>
@@ -375,7 +396,7 @@ const WK = () => {
 const isProg = () => S.sel==='workout' || S.sel==='plan';
 const wkMins = l => Math.round(LEVELS[l].segs.reduce((a,x)=>a+(x.secs||x.rest),0)/30)/2;
 const pbKey = () => S.sel==='workout' ? 'workout-'+S.level : S.sel==='plan' ? 'plan-'+S.planIdx : S.sel;
-const CHIPS = [['workout','⭐ Angels Workout'],['plan','📅 4-Week Plan'],['pound','Pound'],['low','Low'],['cross','Crossovers'],['wrap','Around Body'],['left','Left Hand'],['right','Right Hand'],['blitz30','30s Blitz'],['blitz60','60s'],['race100','Race 100'],['free','Free']];
+const CHIPS = [['workout','⭐ Angels Workout'],['tv','📺 TV Time'],['plan','📅 4-Week Plan'],['pound','Pound'],['low','Low'],['cross','Crossovers'],['wrap','Around Body'],['left','Left Hand'],['right','Right Hand'],['blitz30','30s Blitz'],['blitz60','60s'],['race100','Race 100'],['free','Free']];
 
 /* ---------------- storage ---------------- */
 const store = {
@@ -1107,6 +1128,7 @@ $('textBtn').onclick=textParents;
 $('closeReplay').onclick=()=>{ $('replay').pause(); $('replaySheet').classList.add('hidden'); };
 $('saveVid').onclick=saveReplay;
 $('chips').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return; if(busy()) return toast('Finish the round first');
+  if(b.dataset.id==='tv') return tvOpen();   // own screen, never becomes S.sel
   S.sel=b.dataset.id; store.set('sel',S.sel); state='idle'; $('resOv').classList.add('hidden'); renderDrillInfo(); };
 $('planGrid').onclick=e=>{ const b=e.target.closest('button[data-p]'); if(!b) return; if(busy()) return toast('Finish the round first'); S.planIdx=+b.dataset.p; store.set('planIdx',S.planIdx); state='idle'; $('resOv').classList.add('hidden'); renderDrillInfo(); };
 $('lvlSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(busy()) return toast('Finish the round first'); S.level=b.dataset.l; store.set('level',S.level); state='idle'; renderDrillInfo(); };
@@ -1140,6 +1162,75 @@ async function openClips(){
 $('clipsBtn').onclick=openClips; $('closeClips').onclick=()=>$('clipsSheet').classList.add('hidden');
 $('clipsSheet').onclick=e=>{ if(e.target.id==='clipsSheet') $('clipsSheet').classList.add('hidden'); };
 loadClips();
+
+/* ===== TV Time: ball-handling she can do while watching TV. No camera, no rep counting: timer, beeps, picture of the move. =====
+   Wraps and figure 8 follow Mason Elite's free stationary workout; slaps, taps and the timing are ours. */
+const TV_ON=30, TV_SW=8;
+const TV_DR=[
+  {n:'Head Circles',     s:'Around your head, hand to hand', f:'head'},
+  {n:'Head: Other Way',  s:'Same thing, switch directions',  f:'head',rev:1},
+  {n:'Waist Circles',    s:'Around your waist, eyes on the show', f:'waist'},
+  {n:'Waist: Other Way', s:'Same thing, switch directions',  f:'waist',rev:1},
+  {n:'Knee Circles',     s:'Feet together, bend low, around your knees', f:'knee'},
+  {n:'Knees: Other Way', s:'Same thing, switch directions',  f:'knee',rev:1},
+  {n:'Figure 8',         s:'Feet wide, in and out around each leg', f:'eight'},
+  {n:'Figure 8: Other Way', s:'Same thing, switch directions', f:'eight',rev:1},
+  {n:'Ball Slaps',       s:'Slap the ball hard, hand to hand', f:'slap'},
+  {n:'Fingertip Taps',   s:'Quick taps with your fingertips, arms out', f:'tap'},
+  {n:'Low Dribble: Left',  s:'Left hand, soft and low, below your knee', f:'left', drib:1},
+  {n:'Low Dribble: Right', s:'Right hand, soft and low, below your knee', f:'right',drib:1},
+  {n:'Low Crossovers',   s:'Hand to hand, small and quiet', f:'cross',drib:1}
+];
+const TVP={head:'M20 34 a40 11 0 1 0 80 0 a40 11 0 1 0 -80 0',waist:'M14 100 a46 13 0 1 0 92 0 a46 13 0 1 0 -92 0',knee:'M18 152 a42 12 0 1 0 84 0 a42 12 0 1 0 -84 0',
+  eight:'M60 150 C80 128 112 138 104 156 C98 172 76 168 60 150 C44 132 22 128 16 148 C12 168 40 172 60 150',slap:'M36 96 L84 96 L36 96',tap:'M46 66 L74 66 L46 66',left:'M98 146 L98 184 L98 146',right:'M22 146 L22 184 L22 146',cross:'M26 148 L60 184 L94 148 L60 184 L26 148'};
+const TVD={head:1.5,waist:1.5,knee:1.6,eight:2.2,slap:.7,tap:.35,left:.6,right:.6,cross:1.4};
+function tvFig(d){ const wide=['eight','cross','left','right'].includes(d.f), a=wide?26:10;
+  return `<svg class="tvfig" viewBox="0 0 120 200" role="img" aria-label="${d.n}"><g fill="none" stroke="#f4ecd4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="34" r="14"/><path d="M60 50 L60 108 L${60-a} 150 L${60-a-2} 190 M60 108 L${60+a} 150 L${60+a+2} 190"/><path d="${d.f==='head'?'M60 64 L30 56 L36 36 M60 64 L90 56 L84 36':d.f==='tap'?'M60 62 L44 70 M60 62 L76 70':d.f==='waist'||d.f==='slap'?'M60 64 L36 82 L40 98 M60 64 L84 82 L80 98':'M60 64 L34 96 L30 124 M60 64 L86 96 L90 124'}"/></g><path d="${TVP[d.f]}" fill="none" stroke="rgba(246,198,35,.4)" stroke-width="2" stroke-dasharray="4 5"/><circle r="11" fill="#f0761e" stroke="#281405" stroke-width="2.5"><animateMotion dur="${TVD[d.f]}s" repeatCount="indefinite" path="${TVP[d.f]}" ${d.rev?'keyPoints="1;0" keyTimes="0;1" calcMode="linear"':''}/></circle></svg>`; }
+let T=null, tvInt=0, tvWl=null;
+const tvDay=(o=0)=>{ const d=new Date(); d.setDate(d.getDate()+o); return d.toLocaleDateString('en-CA'); };
+const tvRec=()=>{ const r=store.get('tv',{last:'',streak:0,total:0}); return {...r,live:r.last===tvDay()||r.last===tvDay(-1)?r.streak:0}; };
+const tvList=()=>store.get('tvDrib',true)?TV_DR:TV_DR.filter(d=>!d.drib);
+const tvSecs=l=>l.length*TV_ON+(l.length-1)*TV_SW;
+async function tvAwake(){ try{ tvWl=await navigator.wakeLock?.request('screen'); }catch{} }
+function tvOpen(){ $('tv').classList.remove('hidden'); tvHome(); }
+function tvClose(){ clearInterval(tvInt); T=null; try{ tvWl?.release(); }catch{} tvWl=null; try{ speechSynthesis.cancel(); }catch{} $('tv').className='hidden'; }
+function tvHome(){ clearInterval(tvInt); T=null; const r=tvRec(), l=tvList(), drib=store.get('tvDrib',true); $('tv').className='';
+  $('tv').innerHTML=`<div class="tvhome"><div class="tvtop"><h2>📺 TV Time</h2><button class="iconbtn" data-tv="close" aria-label="Close">✕</button></div>
+  <p>Stand where you can see your show and keep the ball moving. No camera. Listen for the beeps.</p>
+  <div class="tvstreak"><div class="stat"><div class="l">DAY STREAK</div><div class="v">${r.live}${r.live?' 🔥':''}</div></div><div class="stat"><div class="l">TIMES DONE</div><div class="v">${r.total}</div></div></div>
+  <button class="go" data-tv="start">START · ${Math.round(tvSecs(l)/60)} MIN</button>
+  <label class="row"><input type="checkbox" id="tvDrib"${drib?' checked':''}> Finish with low dribbles (turn off if it's too loud)</label>
+  <label class="row"><input type="checkbox" id="tvVoice"${store.get('tvVoice',true)?' checked':''}> Say each drill out loud</label>
+  <div class="tvlist">${l.map((d,i)=>`<div><span><b>${i+1}</b> ${d.n}</span><span>${TV_ON}s</span></div>`).join('')}</div></div>`;
+  $('tvDrib').onchange=e=>{ store.set('tvDrib',e.target.checked); tvHome(); }; $('tvVoice').onchange=e=>store.set('tvVoice',e.target.checked); $('tv').scrollTop=0; }
+const tvSay=t=>{ if(store.get('tvVoice',true)) say(t,{urgent:true}); };
+function tvStart(){ ensureAudio(); primeVoice(); tvAwake(); T={l:tvList(),i:0,ph:'switch',end:Date.now()+5000,full:0,skipped:false,paused:0,beeped:9}; tvDraw(); tvSay(T.l[0].n); clearInterval(tvInt); tvInt=setInterval(tvTick,150); }
+function tvDraw(){ const d=T.l[T.i], w=T.ph==='work', nx=T.l[T.i+1]; $('tv').className=w?'work':'switch';
+  $('tv').innerHTML=`<div class="tvtop"><b>${T.i+1} of ${T.l.length}</b><button class="iconbtn" data-tv="stop" aria-label="Stop">✕</button></div><div class="tvbar"><i style="width:${T.i/T.l.length*100}%"></i></div>
+  <div class="tvrun">${tvFig(d)}<div class="tvph">${w?'GO':'GET READY'}</div><div class="tvname">${d.n}</div><div class="tvsub">${d.s}</div><div class="tvclock" id="tvClock"></div><div class="tvnext">${w?(nx?'Next: '+nx.n:'Last one!'):''}</div></div>
+  <div class="tvbtns"><button class="go alt" data-tv="pause" id="tvPause">${T.paused?'▶ Resume':'❚❚ Pause'}</button><button class="go alt" data-tv="skip">Skip ›</button></div>`; tvClock(); }
+function tvClock(){ const c=$('tvClock'); if(c) c.textContent=Math.max(0,Math.ceil(((T.paused||0)||T.end-Date.now())/1000)); }
+function tvTick(){ if(!T||T.paused) return; const left=T.end-Date.now(), s=Math.ceil(left/1000); tvClock();
+  if(s<=3&&s>0&&s!==T.beeped){ T.beeped=s; beep(660,.09,.25); }
+  if(left>0) return;
+    T.beeped=9;
+  if(T.ph==='switch'){ T.ph='work'; T.end=Date.now()+TV_ON*1000; beep(1175,.25,.45); tvDraw(); }
+  else{ T.full++; beep(520,.3,.4); tvNext(); } }
+function tvNext(){ T.i++; if(T.i>=T.l.length) return tvDone(); T.ph='switch'; T.end=Date.now()+TV_SW*1000; T.beeped=9; tvDraw(); tvSay(T.l[T.i].n); }
+function tvPause(){ if(T.paused){ T.end=Date.now()+T.paused; T.paused=0; ensureAudio(); } else T.paused=Math.max(1000,T.end-Date.now()); const b=$('tvPause'); if(b) b.textContent=T.paused?'▶ Resume':'❚❚ Pause'; const g=$('tv').querySelector('svg'); try{ T.paused?g.pauseAnimations():g.unpauseAnimations(); }catch{} tvClock(); }
+function tvDone(){ clearInterval(tvInt); const full=T.full, n=T.l.length, ok=full>=Math.ceil(n*.7); T=null; let r=tvRec();
+  if(ok){ if(r.last!==tvDay()) r={last:tvDay(),streak:r.live+1,total:r.total+1}; else r={last:r.last,streak:r.streak,total:r.total+1}; store.set('tv',r); }
+  const st=tvRec(); beep(1320,.2,.4); setTimeout(()=>beep(1568,.35,.4),180); if(ok) tvSay('Nice work!'); $('tv').className='';
+  $('tv').innerHTML=`<div class="tvhome" style="text-align:center"><h2>${ok?'Nice work, '+esc(S.name)+'!':'Good start!'}</h2><p>${full} of ${n} drills finished${ok?'':`. Finish ${Math.ceil(n*.7)} to keep your streak going`}.</p>
+  <div class="tvstreak"><div class="stat"><div class="l">DAY STREAK</div><div class="v">${st.live}${st.live?' 🔥':''}</div></div><div class="stat"><div class="l">TIMES DONE</div><div class="v">${st.total}</div></div></div>
+  <button class="go" data-tv="text">💬 Text Mom &amp; Dad</button><button class="go alt" data-tv="home">Again</button><button class="go alt" data-tv="close">Done</button></div>`;
+  tvDone.msg=`🏀📺 ${S.name} did TV Time: ${full} of ${n} ball-handling drills, ${st.live}-day streak.`; }
+function tvText(){ const nums=(S.phones||'').split(/[,;\n]+/).map(x=>x.replace(/[^\d+]/g,'')).filter(x=>x.length>=7), b=encodeURIComponent(tvDone.msg);
+  location.href = nums.length>1 ? `sms:/open?addresses=${nums.join(',')}&body=${b}` : `sms:${nums[0]||''}&body=${b}`; }
+$('tv').onclick=e=>{ const b=e.target.closest('[data-tv]'); if(!b) return; const a=b.dataset.tv;
+  if(a==='start') tvStart(); else if(a==='close') tvClose(); else if(a==='home') tvHome(); else if(a==='text') tvText();
+  else if(a==='stop'){ if(T.i>0||T.full){ T.full?tvDone():tvHome(); } else tvHome(); } else if(a==='pause') tvPause(); else if(a==='skip'){ if(T.paused) T.paused=0; tvNext(); } };
+document.addEventListener('visibilitychange',()=>{ if(!T) return; if(document.hidden){ if(!T.paused) tvPause(); } else tvAwake(); });
 
 $('sheet').onclick=e=>{ if(e.target.id==='sheet') closeSheet(); };
 $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(busy()) return toast('Finish the round first');
