@@ -179,8 +179,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .txt{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:18px;color:var(--ink);font-family:var(--ui);width:100%;-webkit-user-select:text;user-select:text}
 video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
 /* TV Time: no-camera follow-along */
-#tv{position:fixed;inset:0;z-index:15;background:var(--deep);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;transition:background .25s}
-#tv.work{background:#0d5a3b}#tv.switch{background:#5a4300}
+#tv,#mv{position:fixed;inset:0;z-index:15;background:var(--deep);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;transition:background .25s}
+#tv.work,#mv.work{background:#0d5a3b}#tv.switch,#mv.switch{background:#5a4300}
 .tvtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tvtop b{font-family:var(--jersey);font-weight:400;color:var(--gold);font-size:22px}
 .tvbar{height:10px;border-radius:9px;background:rgba(0,0,0,.35);margin:12px 0;overflow:hidden;flex:none}.tvbar i{display:block;height:100%;width:0;background:var(--gold)}
@@ -198,6 +198,19 @@ video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
 .tvstreak{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tvlist{background:var(--green);border:1px solid var(--line);border-radius:14px;padding:6px 14px}.tvlist div{padding:7px 0;border-bottom:1px solid var(--line);font-size:18px;display:flex;justify-content:space-between;gap:10px}.tvlist div:last-child{border:0}.tvlist b{color:var(--gold)}
 @media (orientation:landscape) and (max-height:520px){.tvrun{grid-template-columns:auto auto;column-gap:30px}.tvfig{grid-row:1/6}.tvclock{font-size:64px}.tvname{font-size:28px;line-height:1.25;-webkit-text-stroke:0}.tvsub{font-size:17px;min-height:0}.tvph{font-size:15px}.tvnext{font-size:15px}.tvrun{gap:4px 30px}.tvfig{height:46vh}}
+/* Shot Fake Move: checklist + coached practice (shares the TV Time look) */
+#mv.hidden{display:none}
+.mvhd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px;font-size:17px;font-weight:700;color:var(--cream)}.mvhd b{color:var(--gold);font-weight:800;letter-spacing:3px}
+.mvchk{display:grid;gap:8px}
+.mvchk button{display:flex;align-items:center;gap:12px;text-align:left;background:var(--green);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:64px;width:100%}
+.mvchk i{flex:0 0 34px;height:34px;border-radius:10px;border:3px solid var(--gold);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:22px;color:#04301e}
+.mvchk .on{border-color:var(--good);background:#1f6b45}.mvchk .on i{background:var(--good);border-color:var(--good)}
+.mvchk span{font-size:17px;font-weight:600;line-height:1.2;color:var(--cream)}.mvchk span b{display:block;font-size:21px;font-weight:800;color:var(--ink)}
+.mvchk em{display:block;font-style:normal;color:var(--gold);font-weight:800}
+.mvmini{flex:0 0 40px;height:62px}
+.mvnum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.mvnum button{background:var(--green);border:2px solid var(--gold);border-radius:14px;font-family:var(--jersey);font-size:28px;min-height:64px;color:var(--gold)}
+.mvgold{color:var(--gold)}
+#mv .tvclock small{font-size:.32em}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000;color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;font-size:17px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:.94}
 </style>
@@ -328,6 +341,7 @@ video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
   </div>
 </div>
 <div class="hidden" id="tv" role="dialog" aria-label="TV Time"></div>
+<div class="hidden" id="mv" role="dialog" aria-label="Shot Fake Move"></div>
 <div class="toast" id="toast"></div>
 
 <script src="/shared/voicepack.js"></script>
@@ -396,7 +410,7 @@ const WK = () => {
 const isProg = () => S.sel==='workout' || S.sel==='plan';
 const wkMins = l => Math.round(LEVELS[l].segs.reduce((a,x)=>a+(x.secs||x.rest),0)/30)/2;
 const pbKey = () => S.sel==='workout' ? 'workout-'+S.level : S.sel==='plan' ? 'plan-'+S.planIdx : S.sel;
-const CHIPS = [['workout','⭐ Angels Workout'],['tv','📺 TV Time'],['plan','📅 4-Week Plan'],['pound','Pound'],['low','Low'],['cross','Crossovers'],['wrap','Around Body'],['left','Left Hand'],['right','Right Hand'],['blitz30','30s Blitz'],['blitz60','60s'],['race100','Race 100'],['free','Free']];
+const CHIPS = [['workout','⭐ Angels Workout'],['move','🎯 Shot Fake Move'],['tv','📺 TV Time'],['plan','📅 4-Week Plan'],['pound','Pound'],['low','Low'],['cross','Crossovers'],['wrap','Around Body'],['left','Left Hand'],['right','Right Hand'],['blitz30','30s Blitz'],['blitz60','60s'],['race100','Race 100'],['free','Free']];
 
 /* ---------------- storage ---------------- */
 const store = {
@@ -1129,6 +1143,7 @@ $('closeReplay').onclick=()=>{ $('replay').pause(); $('replaySheet').classList.a
 $('saveVid').onclick=saveReplay;
 $('chips').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return; if(busy()) return toast('Finish the round first');
   if(b.dataset.id==='tv') return tvOpen();   // own screen, never becomes S.sel
+  if(b.dataset.id==='move') return mvOpen();
   S.sel=b.dataset.id; store.set('sel',S.sel); state='idle'; $('resOv').classList.add('hidden'); renderDrillInfo(); };
 $('planGrid').onclick=e=>{ const b=e.target.closest('button[data-p]'); if(!b) return; if(busy()) return toast('Finish the round first'); S.planIdx=+b.dataset.p; store.set('planIdx',S.planIdx); state='idle'; $('resOv').classList.add('hidden'); renderDrillInfo(); };
 $('lvlSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(busy()) return toast('Finish the round first'); S.level=b.dataset.l; store.set('level',S.level); state='idle'; renderDrillInfo(); };
@@ -1225,12 +1240,94 @@ function tvDone(){ clearInterval(tvInt); const full=T.full, n=T.l.length, ok=ful
   <div class="tvstreak"><div class="stat"><div class="l">DAY STREAK</div><div class="v">${st.live}${st.live?' 🔥':''}</div></div><div class="stat"><div class="l">TIMES DONE</div><div class="v">${st.total}</div></div></div>
   <button class="go" data-tv="text">💬 Text Mom &amp; Dad</button><button class="go alt" data-tv="home">Again</button><button class="go alt" data-tv="close">Done</button></div>`;
   tvDone.msg=`🏀📺 ${S.name} did TV Time: ${full} of ${n} ball-handling drills, ${st.live}-day streak.`; }
-function tvText(){ const nums=(S.phones||'').split(/[,;\n]+/).map(x=>x.replace(/[^\d+]/g,'')).filter(x=>x.length>=7), b=encodeURIComponent(tvDone.msg);
+function tvText(msg=tvDone.msg){ const nums=(S.phones||'').split(/[,;\n]+/).map(x=>x.replace(/[^\d+]/g,'')).filter(x=>x.length>=7), b=encodeURIComponent(msg);
   location.href = nums.length>1 ? `sms:/open?addresses=${nums.join(',')}&body=${b}` : `sms:${nums[0]||''}&body=${b}`; }
 $('tv').onclick=e=>{ const b=e.target.closest('[data-tv]'); if(!b) return; const a=b.dataset.tv;
   if(a==='start') tvStart(); else if(a==='close') tvClose(); else if(a==='home') tvHome(); else if(a==='text') tvText();
   else if(a==='stop'){ if(T.i>0||T.full){ T.full?tvDone():tvHome(); } else tvHome(); } else if(a==='pause') tvPause(); else if(a==='skip'){ if(T.paused) T.paused=0; tvNext(); } };
 document.addEventListener('visibilitychange',()=>{ if(!T) return; if(document.hidden){ if(!T.paused) tvPause(); } else tvAwake(); });
+
+/* ===== Shot Fake Move: checklist + hands-free practice for one move (fake, one dribble, jump stop, shoot).
+   No camera and no shot counting: the coach calls each step, she says how many she made. ===== */
+const MV_STEPS=[
+  {n:'Ready stance', s:'Catch it. Knees bent, eyes on the rim.', p:'ready'},
+  {n:'Shot fake', s:'Ball up to your forehead. Knees STAY bent. Show it, see them, go.', p:'fake'},
+  {n:'One hard dribble', s:'Push the ball out BEFORE your back foot lifts, or it’s a travel.', p:'drive'},
+  {n:'Jump stop', s:'Land on both feet at the same time. Face the rim.', p:'stop'},
+  {n:'Shoot', s:'Pizza tray, straight up. Land where you took off.', p:'shoot'}
+];
+// at = seconds into the rep. every = seconds per rep (shooting sets leave time to rebound)
+const MV_SETS=[
+  {n:'Jump Stops', s:'One hard dribble, land on two feet, freeze. No shot.', reps:10, every:7, calls:[[0,'Drive!','drive'],[1.4,'Freeze!','stop'],[4,'','ready']]},
+  {n:'Fake + Stop', s:'Shot fake, one dribble, freeze. No shot.', reps:10, every:8, calls:[[0,'Fake!','fake'],[1.4,'Drive!','drive'],[2.8,'Freeze!','stop'],[5.2,'','ready']]},
+  {n:'The Full Move', s:'All of it, 5 to 8 feet from the hoop. Count your makes!', reps:10, every:15, shots:1, calls:[[0,'Fake!','fake'],[1.4,'Drive!','drive'],[2.8,'Shoot!','shoot'],[5.5,'','ready']]},
+  {n:'Beat the Defender', s:'If they jump, drive. If they stay down, shoot it!', reps:5, every:15, guard:1, calls:[[0,'Read it!','fake'],[5.5,'','ready']]}
+];
+const MV_SW=12;
+const MVP={ // [head, body+legs, arms, ball]
+  ready:[[56,48],'M54 62 L46 104 L68 132 L56 176 L68 176 M46 104 L46 136 L28 174 L40 174','M54 70 L64 92 L82 82',[90,78]],
+  fake:[[56,48],'M54 62 L46 104 L68 132 L56 176 L68 176 M46 104 L46 136 L28 174 L40 174','M54 70 L74 64 L80 40',[84,28]],
+  drive:[[72,54],'M66 66 L46 104 L78 126 L80 172 L92 172 M46 104 L32 138 L10 164 L14 174','M66 74 L82 94 L96 112',[102,150]],
+  stop:[[58,54],'M56 68 L44 108 L70 134 L58 178 L70 178 M44 108 L58 138 L42 178 L54 178','M56 76 L66 98 L82 88',[90,84]],
+  shoot:[[56,42],'M56 56 L54 106 L58 138 L54 166 L64 172 M54 106 L50 138 L46 166 L56 172','M56 64 L74 48 L82 22',[88,9]]
+};
+function mvFig(p,cls='tvfig'){ const f=MVP[p]; return `<svg class="${cls}" viewBox="0 -4 116 190" aria-hidden="true"><path d="M4 183 H112" stroke="rgba(246,198,35,.5)" stroke-width="3"/><g fill="none" stroke="#f4ecd4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="${f[0][0]}" cy="${f[0][1]}" r="12"/><path d="${f[1]}"/><path d="${f[2]}"/></g><circle cx="${f[3][0]}" cy="${f[3][1]}" r="11" fill="#f0761e" stroke="#281405" stroke-width="2.5"/></svg>`; }
+let M=null, mvInt=0, mvMsg='';
+const mvRec=()=>{ const r=store.get('mv',{last:'',streak:0,total:0}); return {...r,live:r.last===tvDay()||r.last===tvDay(-1)?r.streak:0}; };
+const mvToday=()=>{ const t=store.get('mvDay',null); return t&&t.d===tvDay()?t:{d:tvDay(),sets:{},makes:null}; };
+const mvList=()=>MV_SETS.map((x,i)=>({...x,i})).filter(x=>!x.guard||store.get('mvGuard',true));
+const mvSecs=l=>l.reduce((a,x)=>a+x.reps*x.every+MV_SW,0);
+const mvSay=t=>{ if(t) say(t,{urgent:true}); };
+const mvTip=m=>m>=5?'5 or more! Next time, take one step back.':'Move one step closer next time. Make 5, then step back.';
+function mvQuiet(){ clearInterval(mvInt); M=null; try{ speechSynthesis.cancel(); }catch{} try{ VoicePack.stop(); }catch{} }
+function mvOpen(){ mvHome(); $('mv').scrollTop=0; }
+function mvClose(){ mvQuiet(); try{ tvWl?.release(); }catch{} tvWl=null; $('mv').className='hidden'; }
+function mvHome(){ mvQuiet(); const got=store.get('mvGot',{}), t=mvToday(), l=mvList(), r=mvRec(), n=MV_STEPS.filter((_,i)=>got[i]).length; $('mv').className='';
+  $('mv').innerHTML=`<div class="tvhome"><div class="tvtop"><h2>🎯 Shot Fake Move</h2><button class="iconbtn" data-mv="close" aria-label="Close">✕</button></div>
+  <p>Fake, one dribble, jump stop, shoot. Get to your spot!</p>
+  <div class="mvhd"><b>LEARN IT</b><span>${n===5?'Got it all! ⭐ Now try your other hand':n+' of 5'}</span></div>
+  <div class="mvchk">${MV_STEPS.map((x,i)=>`<button data-mv="got" data-i="${i}" role="checkbox" aria-checked="${!!got[i]}" class="${got[i]?'on':''}"><i>${got[i]?'✓':''}</i>${mvFig(x.p,'mvmini')}<span><b>${x.n}</b>${x.s}</span></button>`).join('')}</div>
+  <p class="hint">Check a step when you can do it 3 times in a row.</p>
+  <div class="mvhd"><b>PRACTICE IT</b><span>${r.live?r.live+'-day streak 🔥':'Fresh list every day'}</span></div>
+  <div class="mvchk">${l.map(x=>`<button data-mv="set" data-i="${x.i}" role="checkbox" aria-checked="${!!t.sets[x.i]}" class="${t.sets[x.i]?'on':''}"><i>${t.sets[x.i]?'✓':''}</i><span><b>${x.n} × ${x.reps}</b>${x.s}${x.shots&&t.makes!=null?` <em>Made ${t.makes} of 10 today</em>`:''}</span></button>`).join('')}</div>
+  <label class="row"><input type="checkbox" id="mvGuard"${store.get('mvGuard',true)?' checked':''}> Someone is here to guard me</label>
+  <button class="go" data-mv="start">COACH ME · ${Math.round(mvSecs(l)/60)} MIN</button>
+  <p class="hint">Coach calls every step out loud, so you can keep both hands on the ball. Turn the volume up.</p></div>`;
+  $('mvGuard').onchange=e=>{ const y=$('mv').scrollTop; store.set('mvGuard',e.target.checked); mvHome(); $('mv').scrollTop=y; }; }
+function mvMark(i,v=true){ const t=mvToday(); if(v) t.sets[i]=1; else delete t.sets[i]; store.set('mvDay',t);
+  // a day counts once every solo set is checked
+  if(v&&MV_SETS.every((x,k)=>x.guard||t.sets[k])){ const r=mvRec(); if(r.last!==tvDay()) store.set('mv',{last:tvDay(),streak:r.live+1,total:r.total+1}); } }
+function mvStart(){ ensureAudio(); primeVoice(); tvAwake(); M={l:mvList(),i:0,full:0,paused:0}; mvSwitch(); clearInterval(mvInt); mvInt=setInterval(mvTick,100); }
+function mvSwitch(){ M.ph='switch'; M.t0=Date.now(); M.beeped=9; M.rep=-1; M.call=-1; mvDraw('ready',''); mvSay(M.l[M.i].n+'.'); }
+function mvDraw(p,word){ const d=M.l[M.i], w=M.ph==='work'; $('mv').className=w?'work':'switch';
+  $('mv').innerHTML=`<div class="tvtop"><b>Set ${M.i+1} of ${M.l.length}</b><button class="iconbtn" data-mv="stop" aria-label="Stop">✕</button></div><div class="tvbar"><i style="width:${(M.i+(w?M.rep/d.reps:0))/M.l.length*100}%"></i></div>
+  <div class="tvrun">${mvFig(p)}<div class="tvph">${w?d.n.toUpperCase():'GET READY'}</div><div class="tvname">${w?(word||'Reset'):d.n}</div><div class="tvsub">${d.s}${d.guard?'<br>Defender: jump at some fakes, stay down on others.':''}</div><div class="tvclock" id="mvClock">${w?`${M.rep+1}<small> of ${d.reps}</small>`:''}</div></div>
+  <div class="tvbtns"><button class="go alt" data-mv="pause" id="mvPause">${M.paused?'▶ Resume':'❚❚ Pause'}</button><button class="go alt" data-mv="skip">Skip ›</button></div>`; }
+function mvTick(){ if(!M||M.paused||M.ph==='ask') return; const d=M.l[M.i], el=(Date.now()-M.t0)/1000;
+  if(M.ph==='switch'){ const s=Math.ceil(MV_SW-el), c=$('mvClock'); if(c) c.textContent=Math.max(0,s);
+    if(s<=3&&s>0&&s!==M.beeped){ M.beeped=s; beep(660,.09,.25); }
+    if(el<MV_SW) return; M.ph='work'; M.t0=Date.now(); return mvTick(); }
+  const rep=Math.floor(el/d.every); if(rep>=d.reps) return mvSetDone();
+  if(rep!==M.rep){ M.rep=rep; M.call=-1; }
+  const nx=d.calls[M.call+1]; if(nx&&el-rep*d.every>=nx[0]){ M.call++; if(nx[1]){ beep(M.call?880:1175,.1,.3); mvSay(nx[1]); } mvDraw(nx[2],nx[1]); } }
+function mvSetDone(){ const d=M.l[M.i]; M.full++; mvMark(d.i); beep(520,.3,.4); if(d.shots) mvAsk(); else mvNext(); }
+function mvAsk(){ M.ph='ask'; mvSay('How many did you make?'); $('mv').className='';
+  $('mv').innerHTML=`<div class="tvhome" style="text-align:center"><h2>How many did you make?</h2><p>Out of 10. Be honest, it tells you where to stand next time.</p><div class="mvnum">${Array.from({length:11},(_,k)=>`<button data-mv="made" data-i="${k}">${k}</button>`).join('')}</div></div>`; }
+function mvNext(){ M.i++; if(M.i>=M.l.length) return mvDone(); mvSwitch(); }
+function mvPause(){ if(M.ph==='ask') return; if(M.paused){ M.t0+=Date.now()-M.paused; M.paused=0; ensureAudio(); } else M.paused=Date.now(); const b=$('mvPause'); if(b) b.textContent=M.paused?'▶ Resume':'❚❚ Pause'; }
+function mvDone(){ const full=M.full, n=M.l.length; mvQuiet(); const t=mvToday(), r=mvRec(), ok=full===n; beep(1320,.2,.4); setTimeout(()=>beep(1568,.35,.4),180); if(ok) say('Nice work!',{urgent:true}); $('mv').className='';
+  $('mv').innerHTML=`<div class="tvhome" style="text-align:center"><h2>${ok?'Nice work, '+esc(S.name)+'!':'Good start!'}</h2><p>${full} of ${n} sets finished.</p>${t.makes!=null?`<p><b class="mvgold">Made ${t.makes} of 10.</b> ${mvTip(t.makes)}</p>`:''}
+  <div class="tvstreak"><div class="stat"><div class="l">DAY STREAK</div><div class="v">${r.live}${r.live?' 🔥':''}</div></div><div class="stat"><div class="l">DAYS DONE</div><div class="v">${r.total}</div></div></div>
+  <button class="go" data-mv="text">💬 Text Mom &amp; Dad</button><button class="go alt" data-mv="home">Back to checklist</button></div>`;
+  mvMsg=`🏀🎯 ${S.name} practiced the Shot Fake Move: ${full} of ${n} sets${t.makes!=null?`, made ${t.makes} of 10`:''}.`; }
+$('mv').onclick=e=>{ const b=e.target.closest('[data-mv]'); if(!b) return; const a=b.dataset.mv, i=+b.dataset.i, y=$('mv').scrollTop;
+  if(a==='got'){ const g=store.get('mvGot',{}); g[i]=!g[i]; store.set('mvGot',g); mvHome(); $('mv').scrollTop=y; }
+  else if(a==='set'){ mvMark(i,!mvToday().sets[i]); mvHome(); $('mv').scrollTop=y; }
+  else if(a==='start') mvStart(); else if(a==='close') mvClose(); else if(a==='home') mvOpen(); else if(a==='pause') mvPause();
+  else if(a==='made'){ const t=mvToday(); t.makes=i; store.set('mvDay',t); mvNext(); }
+  else if(a==='skip'){ M.paused=0; mvNext(); } else if(a==='stop'){ M.full?mvDone():mvOpen(); }
+  else if(a==='text') tvText(mvMsg); };
+document.addEventListener('visibilitychange',()=>{ if(!M) return; if(document.hidden){ if(!M.paused) mvPause(); } else tvAwake(); });
 
 $('sheet').onclick=e=>{ if(e.target.id==='sheet') closeSheet(); };
 $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(busy()) return toast('Finish the round first');
