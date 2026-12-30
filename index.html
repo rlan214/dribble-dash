@@ -222,6 +222,8 @@ video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
 .ftp{opacity:.4;transition:opacity .1s}.ftp.lit{opacity:1}.ftp.lit ellipse{stroke:#fff;stroke-width:3}
 .htctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.htctl .on{background:var(--gold);color:var(--deep);border-color:var(--gold)}
 .htfix div{line-height:1.25}
+.mvchk em.now{display:inline-block;background:var(--gold);color:var(--deep);border-radius:6px;padding:1px 7px;font-size:13px;letter-spacing:1px;margin-left:6px;vertical-align:2px}
+.mvchk .cnt{margin-left:auto;color:var(--gold);font-weight:800;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000;color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;font-size:17px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:.94}
 </style>
@@ -1362,8 +1364,8 @@ const HT_LAYUP={
     ['Feet only, no ball',`Walk it and say it: “${o}, ${i}, UP!” Get the order correct 10 times in a row.`],
     ['Knee-ups, no ball',`Stand on your ${i} foot. ${htCap(o)} knee and ${o} hand up together. 10 times.`],
     ['One step','Next to the hoop. Step, knee up, off the square. Make 5.'],
-    ['Two steps, walking',`Now with the ball, no dribble: “${o}, ${i}, UP!” Make 5.`],
-    ['One dribble','One dribble, two steps, up. Make 5.'],
+    ['1-2 layup','Hold the ball, no dribble. 1, 2, UP! Make 5.'],
+    ['Dribble, 1-2 layup','One dribble, then 1, 2, UP! Make 5.'],
     ['From farther back','Three or four dribbles in. Go only as fast as you can keep your feet in order. Make 5.']
   ]
 };
@@ -1387,17 +1389,19 @@ function htPose(k){ const A=(p,a,n)=>[p[0]+n*Math.sin(a*Math.PI/180),p[1]+n*Math
   const drop=Math.max(TH*c(k.nT)+SH*c(k.nS),TH*c(k.fT)+SH*c(k.fS)), h=[k.x,F-3-drop-k.j], s=A(h,180-k.l,25), hd=A(s,180-k.l,12);
   const nk=A(h,k.nT,TH), na=A(nk,k.nS,SH), fk=A(h,k.fT,TH), fa=A(fk,k.fS,SH), ne=A(s,k.nU,12), nh=A(ne,k.nF,12), fe=A(s,k.fU,12), fh=A(fe,k.fF,12);
   const ball=k.b===0?[nh[0]+3,nh[1]-(k.nF>100?5:-1)]:k.b===1?[nh[0]+3,F-6]:k.b; return {h,s,hd,nk,na,fk,fa,ne,nh,fe,fh,ball}; }
-const HT_P=HT_K.map(htPose);
-function htMix(i,t){ if(i>=HT_K.length-1) return HT_P[i]; const a=HT_K[i], b=HT_K[i+1], m={};
-  for(const q in a) m[q]=typeof a[q]==='number'&&q!=='b'?a[q]+(b[q]-a[q])*t:a[q]; m.b=0; const p=htPose(m), A=HT_P[i].ball, B=HT_P[i+1].ball; p.ball=a.b===0&&b.b===0?p.ball:[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]; return p; }
-function htPaint(p,st){ const g=$('htMan'); if(!g) return; const L=(...q)=>'M'+q.map(v=>v[0].toFixed(1)+' '+v[1].toFixed(1)).join(' L'), toe=a=>[a[0]+6,a[1]+1];
-  g.innerHTML=`<g fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="${L(p.s,p.fe,p.fh)}${L(p.h,p.fk,p.fa,toe(p.fa))}" stroke="#8fb3a4"/><path d="${L(p.s,p.h)}" stroke="#f4ecd4"/><circle cx="${p.hd[0]}" cy="${p.hd[1]}" r="7.5" stroke="#f4ecd4" fill="#0c3a2b"/><path d="${L(p.h,p.nk,p.na,toe(p.na))}${L(p.s,p.ne,p.nh)}" stroke="#f6c623"/></g><circle cx="${p.ball[0]}" cy="${p.ball[1]}" r="6" fill="#f0761e" stroke="#281405" stroke-width="1.5"/>`;
-  if(st!==H.st){ H.st=st; const f=Math.min(st,3); document.querySelectorAll('#ht .ftp').forEach(x=>x.classList.toggle('lit',+x.dataset.f===f)); document.querySelectorAll('#ht .chant b').forEach((x,i)=>x.classList.toggle('lit',i===f-1));
-    if(H.play&&store.get('htBeat',false)&&st>0&&st<4) beep([0,523,659,1175][st],.16,.45); document.querySelectorAll('#ht [data-ht=step]').forEach((b,i)=>b.classList.toggle('cur',i===st)); $('htCap').textContent=HT_LAYUP.steps(...H.s)[st][0]; } }
+function htMix(i,t){ const K=H.L.K, a=K[i], b=K[i+1]; if(!b) return H.P[i]; const m={}, e=t*t*(3-2*t);
+  for(const q in a) m[q]=typeof a[q]==='number'&&typeof b[q]==='number'&&q!=='b'?a[q]+(b[q]-a[q])*e:a[q];
+  if(H.L.draw) return m; m.b=0; const p=htPose(m), A=H.P[i].ball, B=H.P[i+1].ball; p.ball=a.b===0&&b.b===0?p.ball:[A[0]+(B[0]-A[0])*e,A[1]+(B[1]-A[1])*e]; return p; }
+function htStick(p,nc='#f6c623',fc='#8fb3a4',ball=true){ const L=(...q)=>'M'+q.map(v=>v[0].toFixed(1)+' '+v[1].toFixed(1)).join(' L'), toe=a=>[a[0]+6,a[1]+1];
+  return `<g fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="${L(p.s,p.fe,p.fh)}${L(p.h,p.fk,p.fa,toe(p.fa))}" stroke="${fc}"/><path d="${L(p.s,p.h)}" stroke="#f4ecd4"/><circle cx="${p.hd[0]}" cy="${p.hd[1]}" r="7.5" stroke="#f4ecd4" fill="#0c3a2b"/><path d="${L(p.h,p.nk,p.na,toe(p.na))}${L(p.s,p.ne,p.nh)}" stroke="${nc}"/></g>${ball?`<circle cx="${p.ball[0]}" cy="${p.ball[1]}" r="6" fill="#f0761e" stroke="#281405" stroke-width="1.5"/>`:''}`; }
+function htPaint(p,st){ const g=$('htMan'); if(!g) return; g.innerHTML=H.L.draw?H.L.draw(p):htStick(p);
+  if(st!==H.st){ H.st=st; const c=H.L.beat[st]; document.querySelectorAll('#ht .ftp').forEach(x=>x.classList.toggle('lit',+x.dataset.f===c+1)); document.querySelectorAll('#ht .chant b').forEach((x,i)=>x.classList.toggle('lit',i===c));
+    if(H.play&&store.get('htBeat',false)&&c>=0) beep([523,659,1175][c],.16,.45);
+    document.querySelectorAll('#ht [data-ht=step]').forEach((b,i)=>b.classList.toggle('cur',i===st)); $('htCap').textContent=H.steps[st][0]; } }
 const HT_MOVE=420;
-function htLoop(now){ if(!H||!H.play) return; const dt=Math.min(60,now-(H.last||now)); H.last=now; H.t+=dt*(store.get('htSlow',false)?.45:1); const k=HT_K[H.i];
-  if(H.t>=k.hold+HT_MOVE||(H.i===HT_K.length-1&&H.t>=k.hold)){ H.t=0; H.i=(H.i+1)%HT_K.length; }
-  const m=Math.max(0,(H.t-HT_K[H.i].hold)/HT_MOVE), nx=HT_K[Math.min(H.i+1,HT_K.length-1)]; htPaint(htMix(H.i,m),m>.85?nx.st:HT_K[H.i].st); htRaf=requestAnimationFrame(htLoop); }
+function htLoop(now){ if(!H||!H.play) return; const K=H.L.K, dt=Math.min(60,now-(H.last||now)); H.last=now; H.t+=dt*(store.get('htSlow',false)?.45:1); const mv=()=>K[H.i].mv||HT_MOVE;
+  if(H.t>=K[H.i].hold+mv()||(H.i===K.length-1&&H.t>=K[H.i].hold)){ H.t=0; H.i=(H.i+1)%K.length; }
+  const m=Math.max(0,Math.min(1,(H.t-K[H.i].hold)/mv())), nx=K[Math.min(H.i+1,K.length-1)]; htPaint(htMix(H.i,m),m>.85?nx.st:K[H.i].st); htRaf=requestAnimationFrame(htLoop); }
 function htPlay(on){ if(!H) return; cancelAnimationFrame(htRaf); H.play=on; H.last=0; $('htPlay').textContent=on?'❚❚ Pause':'▶ Play'; if(on) htRaf=requestAnimationFrame(htLoop); }
 function htFeet(o){ const X=x=>o==='right'?x:200-x, r=o==='right'?1:-1, [A,B]=o==='right'?['R','L']:['L','R'];
   const ft=(x,y,n,c,k)=>`<g class="ftp" data-f="${k}"><ellipse rx="10" ry="16" fill="${c}" transform="translate(${X(x)} ${y}) rotate(${-38*r})"/><text x="${X(x)}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="800" fill="#06211a">${n}</text></g>`;
@@ -1405,30 +1409,101 @@ function htFeet(o){ const X=x=>o==='right'?x:200-x, r=o==='right'?1:-1, [A,B]=o=
   <g class="ftp" data-f="0"><circle cx="${X(186)}" cy="131" r="7" fill="#f0761e"/><text x="${X(164)}" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#f4ecd4">dribble</text></g>${ft(148,82,A,'#f6c623',1)}${ft(126,54,B,'#8fb3a4',2)}
   <text x="${X(180)}" y="98" text-anchor="middle" font-size="13" font-weight="800" fill="#f6c623">BIG</text><text x="${X(156)}" y="58" text-anchor="middle" font-size="13" font-weight="800" fill="#a9c4b8">small</text>
   <g class="ftp" data-f="3"><circle cx="${X(118)}" cy="44" r="0"/><text x="${X(72)}" y="58" text-anchor="middle" font-size="20" font-weight="800" fill="#5ff0a0">UP!</text></g></svg>`; }
-function htOpen(){ $('ht').className=''; const o=htSide(), i=o==='right'?'left':'right', got=store.get('htGot',{}), L=HT_LAYUP; cancelAnimationFrame(htRaf); H={s:[o,i],i:0,t:0,st:-1,play:false};
+/* lesson = {name, sub, chant:[3 words], beat:[chant index lit per step, -1 none], K:keyframes, at:[key shown per step], steps, ladder, miss}
+   K drives the side-view stick player, unless the lesson has draw(p): then K is plain numbers for a view from above. */
+const HT_CROUCH={j:0,l:22,nT:46,nS:-22,fT:30,fS:-34};
+const htP=(st,x,o={},hold=500)=>({...HT_CROUCH,st,x,nU:-8,nF:112,fU:18,fF:95,b:0,hold,...o});
+const htFt=(x,y,a,c,n,on)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse rx="9" ry="16" fill="${c}" transform="rotate(${a.toFixed(1)})"${on?' stroke="#fff" stroke-width="3"':''}/><text y="5" text-anchor="middle" font-size="13" font-weight="800" fill="#06211a">${n}</text></g>`;
+const htDot=(x,y,c,n,rad=11)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="${c}"/><text x="${x.toFixed(1)}" y="${(y+4.5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#06211a">${n}</text>`;
+const htBall=(x,y)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="#f0761e" stroke="#281405" stroke-width="1.5"/>`;
+const htHoop=(x,y)=>`<path d="M${x-24} ${y-11} H${x+24}" stroke="#f4ecd4" stroke-width="4"/><circle cx="${x}" cy="${y}" r="8" fill="none" stroke="#f0761e" stroke-width="3.5"/>`;
+const HT_GO='#f6c623', HT_OPP='#ff8b82', HT_MATE='#5ff0a0';
+const HT_L={
+  layup:{name:'Layup',sub:'1, 2, UP!',sided:1,K:HT_K,at:HT_AT,beat:[-1,0,1,2,2],chant:(o,i)=>['1 '+o,'2 '+i,'UP!'],key:'Gold = your shooting side.',...HT_LAYUP,
+    warn:'⚠️ Indoors, stop at “Dribble, 1-2 layup” and keep it slow. Do the running ones in a gym or driveway with room past the hoop.'},
+  pivot:{name:'Jump Stop + Pivot',sub:'Stop without traveling, then turn',beat:[0,1,2,2,-1],chant:()=>['Land','Glue','Turn'],key:'View from above. White ring = the glued foot.',
+    K:[{st:0,y:46,t:0,g:0,hold:200},{st:0,y:0,t:0,g:0,hold:600},{st:1,y:0,t:0,g:1,hold:800},{st:2,y:0,t:-180,g:1,hold:800,mv:1000},{st:3,y:0,t:0,g:1,hold:700,mv:1000},{st:4,y:0,t:0,g:1,hold:1200}].map((k,i,a)=>({...k,mv:a[i+1]&&a[i+1].t!==k.t?1100:420})), at:[1,2,3,4,5],
+    draw(p){ const a=p.t*Math.PI/180, X=104, Y=78+p.y, c=Math.cos(a), n=Math.sin(a), mx=X+18*c, my=Y+18*n;
+      return `<circle cx="104" cy="78" r="36" fill="none" stroke="rgba(246,198,35,.35)" stroke-width="2.5" stroke-dasharray="4 6"/><ellipse cx="${mx}" cy="${my}" rx="27" ry="10" transform="rotate(${p.t} ${mx} ${my})" fill="rgba(244,236,212,.2)"/>${htFt(X,Y,p.t,'#8fb3a4','L',p.g>.9)}${htFt(X+36*c,Y+36*n,p.t,HT_GO,'R')}${htBall(mx+22*n,my-22*c)}`; },
+    steps:()=>[['Jump stop','Little hop, land on BOTH feet at the same time. Knees bent.'],['Glue one foot','Pick one foot. The ball of that foot is stuck to the floor.'],['Front pivot','Turn chest first. Your free foot steps around in front.'],['Back pivot','Turn the other way, bottom first. Free foot swings behind you.'],['Stay glued','Turn as many times as you want. Glued foot stays down until you pass or shoot. To dribble, the ball leaves your hand first.']],
+    ladder:()=>[['Jump stops, no ball','Jog, hop, freeze on two feet. No wobble, 10 times.'],['Front pivots','Half turn and freeze. 5 on each foot.'],['Back pivots','Half turn and freeze. 5 on each foot.'],['Dribble, stop, pivot','Two dribbles, jump stop, pivot, freeze. 10 times.'],['Keep away','Someone reaches for the ball for 5 seconds. Pivot to protect it.']],
+    miss:()=>[['Glued foot slides or lifts','That’s a travel. Stay on the ball of that foot and spin.'],['Switching feet','Once one foot is glued, it stays the glued one.'],['Standing up tall','Stay low, ball by your chin, elbows out.']]},
+  pshoot:{name:'Pivot + Shoot',sub:'Back to the hoop? Turn and shoot it',sided:1,beat:[0,-1,1,-1,2],chant:()=>['Land','Turn','Shoot'],key:'View from above. White ring = the glued foot.',
+    K:[{st:0,y:-22,t:180,g:0,s:0,hold:200},{st:0,y:0,t:180,g:0,s:0,hold:700},{st:1,y:0,t:180,g:1,s:0,hold:800,mv:1100},{st:2,y:0,t:0,g:1,s:0,hold:250},{st:3,y:0,t:0,g:0,s:0,hold:800,mv:150},{st:4,y:0,t:0,g:0,s:0,hold:150,mv:650},{st:4,y:0,t:0,g:0,s:1,hold:1100}], at:[1,2,3,4,6],
+    draw(p){ const r=H.s[0]==='right', q=r?1:-1, a=p.t*Math.PI/180, c=Math.cos(a), n=Math.sin(a), X=100-18*q, Y=98+p.y, mx=X+18*c*q, my=Y+18*n, bx=mx+22*n*q, by=my-22*c;
+      return `${htHoop(100,20)}<circle cx="${X}" cy="98" r="36" fill="none" stroke="rgba(246,198,35,.35)" stroke-width="2.5" stroke-dasharray="4 6"/><ellipse cx="${mx}" cy="${my}" rx="27" ry="10" transform="rotate(${p.t*q} ${mx} ${my})" fill="rgba(244,236,212,.2)"/>${htFt(X,Y,p.t*q,'#8fb3a4',r?'L':'R',p.g>.9)}${htFt(X+36*c*q,Y+36*n,p.t*q,HT_GO,r?'R':'L')}${htBall(bx+(100-bx)*p.s,by+(20-by)*p.s)}`; },
+    steps:(o,i)=>[['Jump stop','Your back is to the hoop. Land on both feet, knees bent.'],[`Glue your ${i} foot`,'Ball tight by your chin, elbows out.'],['Turn to the hoop',`Front pivot, chest first. Your ${o} foot swings around. Stay LOW.`],['Square up and stop',`Toes, belly and shoulders face the rim. Be still before you shoot.`],['Shoot','Pizza tray, straight up. Land where you took off.']],
+    ladder:(o,i)=>[['Turn and freeze','No shot. Pivot, stop, check that your toes face the rim. 10 times.'],['Pivot, shoot up close','3 to 5 feet away. Make 5.'],['Dribble, stop, pivot, shoot','Two dribbles, jump stop, turn, shoot. Make 5.'],['Catch it first','Back to the hoop, catch a pass, turn, shoot. Make 5.'],['Add your shot fake','Someone guards you. Turn, fake, then shoot when they jump. Make 5.']],
+    miss:(o,i)=>[['Shooting while still turning','Say “Land, turn, STOP, shoot.” The ball goes where your body is moving.'],[`${htCap(i)} foot slides`,'That’s a travel. Spin on the ball of that foot, don’t drag it.'],['Popping up tall on the turn','Stay low the whole way. Bent legs power the shot.'],['Leaning or kicking your legs','You weren’t balanced yet. Freeze for one second, then shoot.']]},
+  ready:{name:'Triple Threat',sub:'Ready to shoot, pass or dribble',beat:[-1,-1,0,1,2],chant:()=>['Shoot','Pass','Dribble'],key:'Every time you catch the ball, start here.',
+    K:[htP(0,96,{l:3,nT:6,nS:-2,fT:-4,fS:-6,nU:10,nF:70,fU:14,fF:72},400),htP(0,96,{nU:10,nF:70,fU:14,fF:72},500),htP(1,96,{},800),htP(2,96,{l:6,nU:125,nF:172,fU:110,fF:150},700),htP(1,96,{},150),htP(3,96,{l:26,nU:84,nF:90,fU:84,fF:90},700),htP(1,96,{},150),htP(4,104,{l:26,nT:58,nS:-4,fT:-16,fS:-40,nU:35,nF:48,b:1},900)], at:[1,2,3,5,7],
+    steps:()=>[['Get low','Feet as wide as your shoulders. Knees bent, eyes up.'],['Ball in your pocket','By your hip on your shooting side. Shooting foot a tiny bit in front.'],['You can SHOOT','Open and close enough? Go straight up.'],['You can PASS','Teammate open? Step and pass.'],['You can DRIBBLE','Path to the hoop? Push the ball out first, then go.']],
+    ladder:()=>[['Freeze it','Hold the stance for 20 seconds. Stay low.'],['Toss and catch','Toss it to yourself, catch, land in your stance. 10 times.'],['Catch a pass','Someone passes, you land in your stance. 10 times.'],['Listen and go','They yell “shoot,” “pass” or “dribble.” You do it. 10 times.']],
+    miss:()=>[['Dribbling right away','Catch, look at the hoop, THEN decide.'],['Standing straight up','If your legs are straight, you’re late. Stay bent.'],['Ball out in front','That’s easy to steal. Tuck it by your hip.']]},
+  pass:{name:'Passing',sub:'Chest pass and bounce pass',beat:[-1,0,1,2,-1],chant:()=>['Step','Push','Thumbs down'],key:'The last one is a bounce pass.',
+    K:[htP(0,42,{l:8,nU:10,nF:118,fU:10,fF:118},700),htP(1,54,{l:12,nT:42,nS:-4,fT:-24,fS:-36,nU:10,nF:118,fU:10,fF:118},600),htP(2,57,{l:14,nT:42,nS:-4,fT:-26,fS:-36,nU:86,nF:92,fU:86,fF:92},80),htP(3,57,{l:14,nT:42,nS:-4,fT:-26,fS:-36,nU:86,nF:92,fU:86,fF:92,b:[172,127]},900),htP(4,42,{l:8,nU:10,nF:100,fU:10,fF:100},500),htP(4,57,{l:18,nT:42,nS:-4,fT:-26,fS:-36,nU:60,nF:66,fU:60,fF:66},0),htP(4,57,{l:18,nT:42,nS:-4,fT:-26,fS:-36,nU:60,nF:66,fU:60,fF:66,b:[136,184]},0),htP(4,57,{l:18,nT:42,nS:-4,fT:-26,fS:-36,nU:60,nF:66,fU:60,fF:66,b:[172,140]},1000)], at:[0,1,2,3,6],
+    mate:1,
+    steps:()=>[['Two hands, at your chest','Fingers on the sides of the ball, thumbs behind it.'],['Step to your teammate','Your power comes from the step.'],['Push it straight out','Both arms, all the way. Aim for their chest.'],['Thumbs down','Finish with your thumbs pointing at the floor.'],['Bounce pass','Same push, but bounce it closer to THEM, about two-thirds of the way. They catch it at their waist.']],
+    ladder:()=>[['Chest passes','8 feet apart. 10 good ones in a row.'],['Bounce passes','10 in a row that come up to their waist.'],['Jump stop, then pass','Dribble, jump stop, pass. 10 times.'],['Fake one, throw the other','Fake high, bounce it low. 10 times.'],['Pass past a defender','Someone stands between you with hands up. 10 times.']],
+    miss:()=>[['Rainbow pass','Slow, high passes get stolen. Push it on a straight line.'],['Bouncing it at your own feet','Bounce it past the middle, closer to them.'],['Passing to someone not looking','Say their name or see their eyes and hands first.']]},
+  defense:{name:'Defense Slide',sub:'Stay in front of your player',beat:[-1,0,1,2,-1],chant:()=>['Step','Slide','Stay wide'],key:'View from above. You are the feet. Red has the ball.',
+    K:[{st:0,l:88,r:112,b:100,hold:300},{st:0,l:62,r:98,b:80,hold:800},{st:1,l:62,r:122,b:92,hold:350},{st:2,l:86,r:122,b:104,hold:350},{st:1,l:86,r:146,b:116,hold:300},{st:2,l:110,r:146,b:128,hold:300},{st:3,l:110,r:146,b:128,hold:900},{st:4,l:86,r:146,b:116,hold:250},{st:4,l:86,r:122,b:104,hold:250},{st:4,l:62,r:122,b:92,hold:250},{st:4,l:62,r:98,b:80,hold:900}], at:[1,2,3,6,8],
+    draw(p){ const m=(p.l+p.r)/2; return `<path d="M76 139 H124" stroke="#f4ecd4" stroke-width="4"/><circle cx="100" cy="128" r="8" fill="none" stroke="#f0761e" stroke-width="3.5"/><ellipse cx="${m}" cy="80" rx="22" ry="9" fill="rgba(244,236,212,.2)"/><path d="M${m-18} 78 L${m-36} 58 M${m+18} 78 L${m+36} 58" stroke="#f4ecd4" stroke-width="5" stroke-linecap="round"/>${htFt(p.l,86,-12,'#8fb3a4','L')}${htFt(p.r,86,12,HT_GO,'R')}${htDot(p.b,24,HT_OPP,'X')}${htBall(p.b+15,30)}`; },
+    steps:()=>[['Get in your stance','Feet wide, bottom down, hands out. One arm’s length away.'],['Step with the front foot','The foot closest to where they’re going moves first.'],['Slide the back foot','It follows, but your feet never touch.'],['Stay wide and low','Your nose stays in front of their belly button.'],['Between them and the hoop','They change direction, you change direction. Move your feet, don’t reach.']],
+    ladder:()=>[['Wall sit warmup','Sit in your stance for 20 seconds. Hands out.'],['Slide 4 each way','4 right, 4 left. Feet never touch. 5 times.'],['Zigzag','Slide on an angle, drop your back foot, switch. Down and back.'],['Mirror game','Someone moves side to side, no ball. Stay in front for 15 seconds.'],['Guard a slow dribbler','Hands behind your back, so it’s all feet. 5 times.']],
+    miss:()=>[['Feet click together or cross','That’s when they blow past you. Small steps, stay wide.'],['Reaching for the ball','That’s usually a foul. Move your feet instead.'],['Watching the ball','The ball fakes you. The belly button can’t.']]},
+  cut:{name:'Get Open: V-Cut',sub:'How you catch a pass when you’re guarded',beat:[0,1,2,-1,-1],chant:()=>['Slow','Plant','GO!'],key:'View from above. Gold is you, X guards you, green has the ball.',
+    K:[{st:0,x:168,y:78,dx:148,dy:62,bx:60,by:118,hold:500},{st:0,x:130,y:46,dx:114,dy:36,bx:60,by:118,hold:100,mv:1500},{st:1,x:128,y:44,dx:113,dy:35,bx:60,by:118,hold:500},{st:2,x:174,y:88,dx:134,dy:52,bx:60,by:118,hold:200},{st:3,x:174,y:92,dx:144,dy:62,bx:164,by:96,hold:500},{st:4,x:174,y:92,dx:154,dy:74,bx:164,by:96,hold:1000}].map((k,i)=>({...k,mv:i===0?1500:500})), at:[0,2,3,4,5],
+    draw(p){ return `${htHoop(100,20)}<path d="M168 78 L128 44 L174 88" fill="none" stroke="rgba(246,198,35,.45)" stroke-width="3" stroke-dasharray="5 6"/>${htDot(48,124,HT_MATE,'P')}${htDot(p.dx,p.dy,HT_OPP,'X')}${htDot(p.x,p.y,HT_GO,'ME')}${htBall(p.bx,p.by)}`; },
+    steps:()=>[['Walk in SLOW','Walk your defender toward the hoop. Look bored.'],['Plant','Plant the foot closest to the hoop, hard.'],['GO!','Push off and sprint back out to your spot.'],['Show your hands','Two hands up, fingers spread. That’s the passer’s target.'],['Catch and be ready','Land in triple threat. Now shoot, pass or dribble.']],
+    ladder:()=>[['Walk it, no ball','Slow, plant, GO. 5 on each side.'],['Slow in, fast out','Walk in, sprint out. 5 on each side.'],['Catch the pass','Same cut, catch it with two hands. Make 10 catches.'],['Catch and shoot','Cut, catch, shoot from your spot. 10 times.'],['Shake a defender','Someone guards you. Get open 5 times.']],
+    miss:()=>[['Same speed the whole time','Slow in, FAST out. The change of speed gets you open.'],['Running a big curve','Make a sharp V, not a banana.'],['Waiting for the ball','Step TO the pass, or the defender steals it.']]},
+  box:{name:'Box Out + Rebound',sub:'Get the ball when someone misses',beat:[0,1,1,2,2],chant:()=>['Find','Hit','Get'],key:'View from above. Gold is you. X wants the rebound too.',
+    K:[{st:0,x:100,y:66,a:180,ox:100,oy:104,bx:60,by:62,hold:700},{st:1,x:100,y:80,a:180,ox:100,oy:102,bx:78,by:38,hold:500},{st:2,x:100,y:82,a:360,ox:100,oy:104,bx:94,by:26,hold:900},{st:3,x:100,y:62,a:360,ox:100,oy:98,bx:104,by:46,hold:500},{st:4,x:100,y:62,a:360,ox:100,oy:100,bx:100,by:46,hold:1100}].map((k,i)=>({...k,mv:i===1?800:500})), at:[0,1,2,3,4],
+    draw(p){ return `${htHoop(100,22)}${htDot(p.ox,p.oy,HT_OPP,'X',12)}<g transform="translate(${p.x} ${p.y}) rotate(${p.a})"><path d="M-14 0 L-28 -8 M14 0 L28 -8" stroke="#f4ecd4" stroke-width="5" stroke-linecap="round"/><ellipse rx="17" ry="9" fill="${HT_GO}"/><path d="M-5 -9 L0 -17 L5 -9 Z" fill="${HT_GO}"/></g>${htBall(p.bx,p.by)}`; },
+    steps:()=>[['Shot goes up: FIND','Don’t watch the ball. Find your player first.'],['Step into them','Get close so they can’t run past you.'],['Turn and sit','Back pivot. Bottom low, back against them, arms out wide.'],['Now GET it','See the ball, then jump and grab it with two hands.'],['Chin it','Land on two feet. Ball under your chin, elbows out.']],
+    ladder:()=>[['Turn and sit, no ball','Step, back pivot, sit low. 10 times.'],['Toss and grab','Toss it up high, jump, grab with two hands, chin it. 10 times.'],['Hold them off','Someone tries to get by. Keep them behind you for 3 seconds.'],['Real misses','Someone shoots, you box out and get it. Get 5.']],
+    miss:()=>[['Watching the ball fly','Everybody does it. Find your player first.'],['Pushing with your hands','That’s a foul. Use your back and your legs.'],['Bringing the ball down low','Keep it at your chin or a little guard will steal it.']]}
+};
+const HT_ORDER=['layup','pivot','pshoot','ready','pass','defense','cut','box'];
+const htKey=(id,o,k)=>id==='layup'?o+k:HT_L[id].sided?id+'-'+o+k:id+k;   // layup keeps its first saved keys (right0, left0…)
+const htDone=(id,o)=>{ const g=store.get('htGot',{}); return HT_L[id].ladder(o,'').filter((_,k)=>g[htKey(id,o,k)]).length; };
+function htStop(){ cancelAnimationFrame(htRaf); H=null; }
+function htOpen(){ htStop(); $('ht').className=''; const o=htSide(), now=HT_ORDER.find(id=>htDone(id,o)<HT_L[id].ladder(o,'').length);
   $('ht').innerHTML=`<div class="tvhome"><div class="tvtop"><h2>📖 How To</h2><button class="iconbtn" data-ht="close" aria-label="Close">✕</button></div>
-  <div class="mvhd"><b>LAYUP BASICS</b></div>
-  <div class="segc"><button data-ht="side" data-s="left" class="${o==='left'?'on':''}">Left hand</button><button data-ht="side" data-s="right" class="${o==='right'?'on':''}">Right hand</button></div>
-  <div class="htstage"><svg viewBox="0 0 230 200" role="img" aria-label="Player doing a layup"><g${o==='left'?' transform="translate(230 0) scale(-1 1)"':''}><path d="M0 192 H230" stroke="rgba(246,198,35,.5)" stroke-width="3"/><path d="M214 14 V58" stroke="#f4ecd4" stroke-width="4"/><path d="M211.5 28 V42" stroke="#ff5a4f" stroke-width="3"/><path d="M216 48 H226 V192" fill="none" stroke="#6d8f81" stroke-width="4"/><path d="M186 50 L189 66 H205 L208 50" fill="none" stroke="rgba(244,236,212,.5)" stroke-width="1.5"/><path d="M185 50 H212" stroke="#f0761e" stroke-width="4"/><g id="htMan"></g></g></svg>
-    <div class="htcap" id="htCap"></div>
-    <div class="chant"><b>${o}</b><b>${i}</b><b>UP!</b></div>${htFeet(o)}</div>
+  <p>The basics, in order. Work on one at a time.</p>
+  <div class="mvchk">${HT_ORDER.map((id,n)=>{ const L=HT_L[id], d=htDone(id,o), t=L.ladder(o,'').length; return `<button data-ht="open" data-id="${id}" class="${d===t?'on':''}"><i class="${d===t?'':'num'}">${d===t?'✓':n+1}</i><span><b>${L.name}${id===now?'<em class="now">NOW</em>':''}</b>${L.sub}</span><span class="cnt">${d}/${t}</span></button>`; }).join('')}</div>
+  <div class="mvhd"><b>A LITTLE EVERY DAY</b></div>
+  <div class="mvchk"><button data-ht="drib"><i class="num">🏀</i><span><b>Dribbling, both hands</b>Opens your 4-Week Plan</span></button><button data-ht="swish"><i class="num">🎯</i><span><b>Shooting form</b>Opens Swish School</span></button></div>
+  <button class="go" data-ht="close">Done</button></div>`; $('ht').scrollTop=0; }
+function htLesson(id){ const L=HT_L[id], o=htSide(), i=o==='right'?'left':'right', got=store.get('htGot',{}), lad=L.ladder(o,i), n=htDone(id,o), left=L.sided&&o==='left', ch=L.chant(o,i);
+  htStop(); H={L,id,s:[o,i],steps:L.steps(o,i),P:L.draw?L.K:L.K.map(htPose),i:0,t:0,st:-1,play:false};
+  const scene=L.draw?`<svg viewBox="0 0 200 145" role="img" aria-label="${L.name} from above"><g id="htMan"></g></svg>`
+   :`<svg viewBox="${id==='layup'?'0 0 230 200':'0 70 230 130'}" role="img" aria-label="Player doing: ${L.name}"><g${left?' transform="translate(230 0) scale(-1 1)"':''}><path d="M0 192 H230" stroke="rgba(246,198,35,.5)" stroke-width="3"/>${id==='layup'?'<path d="M214 14 V58" stroke="#f4ecd4" stroke-width="4"/><path d="M211.5 28 V42" stroke="#ff5a4f" stroke-width="3"/><path d="M216 48 H226 V192" fill="none" stroke="#6d8f81" stroke-width="4"/><path d="M186 50 L189 66 H205 L208 50" fill="none" stroke="rgba(244,236,212,.5)" stroke-width="1.5"/><path d="M185 50 H212" stroke="#f0761e" stroke-width="4"/>':''}${L.mate?`<g transform="translate(400 0) scale(-1 1)">${htStick(htPose(htP(0,206,{l:10,nU:50,nF:95,fU:50,fF:95})),HT_MATE,'#4aa877',false)}</g>`:''}<g id="htMan"></g></g></svg>`;
+  $('ht').innerHTML=`<div class="tvhome"><div class="tvtop"><button class="iconbtn" data-ht="menu" aria-label="All lessons">‹</button><h2 style="flex:1">${L.name}</h2><button class="iconbtn" data-ht="close" aria-label="Close">✕</button></div>
+  ${L.sided?`<div class="segc"><button data-ht="side" data-s="left" class="${o==='left'?'on':''}">Left hand</button><button data-ht="side" data-s="right" class="${o==='right'?'on':''}">Right hand</button></div>`:''}
+  <div class="htstage">${scene}<div class="htcap" id="htCap"></div><div class="chant">${ch.map(c=>`<b>${c}</b>`).join('')}</div>${id==='layup'?htFeet(o):''}</div>
   <div class="htctl"><button class="sec" data-ht="play" id="htPlay"></button><button class="sec${store.get('htSlow',false)?' on':''}" data-ht="slow">🐢 Slow</button><button class="sec${store.get('htBeat',false)?' on':''}" data-ht="beat">🔊 Beat</button></div>
-  <p class="hint">Say it out loud: “${o}, ${i}, UP!” Gold = your shooting side. Tap a step to freeze it. Turn on Beat to hear each foot land.</p>
-  <div class="mvchk">${L.steps(o,i).map((x,k)=>`<button data-ht="step" data-i="${k}"><i class="num">${k+1}</i><span><b>${x[0]}</b>${x[1]}</span></button>`).join('')}</div>
-  <div class="mvhd"><b>PRACTICE IN THIS ORDER</b><span>${L.ladder(o,i).filter((_,k)=>got[o+k]).length} of 6</span></div>
-  <div class="mvchk">${L.ladder(o,i).map((x,k)=>`<button data-ht="got" data-i="${k}" role="checkbox" aria-checked="${!!got[o+k]}" class="${got[o+k]?'on':''}"><i>${got[o+k]?'✓':''}</i><span><b>${x[0]}</b>${x[1]}</span></button>`).join('')}</div>
-  <p class="hint">⚠️ Indoors, stop at “One dribble” and keep it slow. Do the running ones in a gym or driveway with room past the hoop.</p>
+  <p class="hint">Say it out loud: “${ch.join(', ')}” ${L.key} Tap a step to freeze it.</p>
+  <div class="mvchk">${H.steps.map((x,k)=>`<button data-ht="step" data-i="${k}"><i class="num">${k+1}</i><span><b>${x[0]}</b>${x[1]}</span></button>`).join('')}</div>
+  <div class="mvhd"><b>PRACTICE IN THIS ORDER</b><span>${n} of ${lad.length}</span></div>
+  <div class="mvchk">${lad.map((x,k)=>{ const g=!!got[htKey(id,o,k)]; return `<button data-ht="got" data-i="${k}" role="checkbox" aria-checked="${g}" class="${g?'on':''}"><i>${g?'✓':''}</i><span><b>${x[0]}</b>${x[1]}</span></button>`; }).join('')}</div>
+  ${L.warn?`<p class="hint">${L.warn}</p>`:''}
   <div class="mvhd"><b>FIX IT</b></div>
   <div class="tvlist htfix">${L.miss(o,i).map(x=>`<div><span><b>${x[0]}</b><br>${x[1]}</span></div>`).join('')}</div>
-  <button class="go" data-ht="close">Done</button></div>`;
-  htPaint(HT_P[0],0); htPlay(!matchMedia('(prefers-reduced-motion: reduce)').matches); }
-function htClose(){ cancelAnimationFrame(htRaf); H=null; $('ht').className='hidden'; $('ht').innerHTML=''; }
+  <button class="go" data-ht="menu">All lessons</button></div>`;
+  htPaint(H.P[0],0); htPlay(!matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function htClose(){ htStop(); $('ht').className='hidden'; $('ht').innerHTML=''; }
 $('ht').onclick=e=>{ const b=e.target.closest('[data-ht]'); if(!b) return; const a=b.dataset.ht, k=+b.dataset.i, y=$('ht').scrollTop;
-  if(a==='close') htClose(); else if(a==='play'){ ensureAudio(); htPlay(!H.play); }
+  if(a==='close') htClose(); else if(a==='menu') htOpen();
+  else if(a==='open'){ htLesson(b.dataset.id); $('ht').scrollTop=0; }
+  else if(a==='drib'){ htClose(); document.querySelector('.chip[data-id=plan]').click(); }
+  else if(a==='swish') location.href='/swish-school/';
+  else if(a==='play'){ ensureAudio(); htPlay(!H.play); }
   else if(a==='slow'||a==='beat'){ const q=a==='slow'?'htSlow':'htBeat', v=!store.get(q,false); store.set(q,v); b.classList.toggle('on',v); if(a==='beat'&&v){ ensureAudio(); beep(659,.16,.45); } }
-  else if(a==='side'){ store.set('htSide',b.dataset.s); htOpen(); $('ht').scrollTop=y; }
-  else if(a==='step'){ htPlay(false); H.i=HT_AT[k]; H.t=0; htPaint(HT_P[H.i],k); $('ht').querySelector('.htstage').scrollIntoView({block:'center',behavior:'smooth'}); }
-  else if(a==='got'){ const g=store.get('htGot',{}), q=H.s[0]+k; g[q]=!g[q]; store.set('htGot',g); htOpen(); $('ht').scrollTop=y; } };
+  else if(a==='side'){ store.set('htSide',b.dataset.s); htLesson(H.id); $('ht').scrollTop=y; }
+  else if(a==='step'){ htPlay(false); H.i=H.L.at[k]; H.t=0; htPaint(H.P[H.i],k); $('ht').querySelector('.htstage').scrollIntoView({block:'center',behavior:'smooth'}); }
+  else if(a==='got'){ const g=store.get('htGot',{}), q=htKey(H.id,H.s[0],k); g[q]=!g[q]; store.set('htGot',g); htLesson(H.id); $('ht').scrollTop=y; } };
 
 $('sheet').onclick=e=>{ if(e.target.id==='sheet') closeSheet(); };
 $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(busy()) return toast('Finish the round first');
