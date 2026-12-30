@@ -179,7 +179,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:30px}
 .txt{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:18px;color:var(--ink);font-family:var(--ui);width:100%;-webkit-user-select:text;user-select:text}
 video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
 /* TV Time: no-camera follow-along */
-#tv,#mv{position:fixed;inset:0;z-index:15;background:var(--deep);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;transition:background .25s}
+#tv,#mv,#ht{position:fixed;inset:0;z-index:15;background:var(--deep);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow:auto;transition:background .25s}
 #tv.work,#mv.work{background:#0d5a3b}#tv.switch,#mv.switch{background:#5a4300}
 .tvtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tvtop b{font-family:var(--jersey);font-weight:400;color:var(--gold);font-size:22px}
@@ -211,6 +211,17 @@ video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
 .mvnum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.mvnum button{background:var(--green);border:2px solid var(--gold);border-radius:14px;font-family:var(--jersey);font-size:28px;min-height:64px;color:var(--gold)}
 .mvgold{color:var(--gold)}
 #mv .tvclock small{font-size:.32em}
+/* How To lessons */
+.htstage{background:linear-gradient(180deg,var(--green2),var(--green));border:2px solid var(--line);border-radius:16px;padding:8px 8px 12px;text-align:center}
+.htstage svg{display:block;width:100%;max-height:34vh}
+.htcap{font-family:var(--jersey);color:var(--gold);font-size:24px;line-height:1.1;min-height:1.1em}
+.mvchk i.num{color:var(--gold);font-family:var(--jersey);font-weight:400}.mvchk .cur{border-color:var(--gold);background:var(--green2)}
+.htfeet{width:100%;max-width:380px;margin:0 auto;display:block;background:var(--green);border:1px solid var(--line);border-radius:14px}
+.chant{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.chant b{font-size:22px;font-weight:800;text-transform:uppercase;letter-spacing:1px;padding:8px 0;border-radius:10px;background:rgba(0,0,0,.28);color:var(--muted)}
+.chant b.lit{background:var(--gold);color:var(--deep)}.chant b:last-child.lit{background:var(--good)}
+.ftp{opacity:.4;transition:opacity .1s}.ftp.lit{opacity:1}.ftp.lit ellipse{stroke:#fff;stroke-width:3}
+.htctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.htctl .on{background:var(--gold);color:var(--deep);border-color:var(--gold)}
+.htfix div{line-height:1.25}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000;color:#fff;padding:11px 20px;border-radius:999px;font-weight:700;font-size:17px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:.94}
 </style>
@@ -342,6 +353,7 @@ video#replay{width:100%;max-height:60vh;border-radius:12px;background:#000}
 </div>
 <div class="hidden" id="tv" role="dialog" aria-label="TV Time"></div>
 <div class="hidden" id="mv" role="dialog" aria-label="Shot Fake Move"></div>
+<div class="hidden" id="ht" role="dialog" aria-label="How To"></div>
 <div class="toast" id="toast"></div>
 
 <script src="/shared/voicepack.js"></script>
@@ -410,7 +422,7 @@ const WK = () => {
 const isProg = () => S.sel==='workout' || S.sel==='plan';
 const wkMins = l => Math.round(LEVELS[l].segs.reduce((a,x)=>a+(x.secs||x.rest),0)/30)/2;
 const pbKey = () => S.sel==='workout' ? 'workout-'+S.level : S.sel==='plan' ? 'plan-'+S.planIdx : S.sel;
-const CHIPS = [['workout','⭐ Angels Workout'],['move','🎯 Shot Fake Move'],['tv','📺 TV Time'],['plan','📅 4-Week Plan'],['pound','Pound'],['low','Low'],['cross','Crossovers'],['wrap','Around Body'],['left','Left Hand'],['right','Right Hand'],['blitz30','30s Blitz'],['blitz60','60s'],['race100','Race 100'],['free','Free']];
+const CHIPS = [['workout','⭐ Angels Workout'],['howto','📖 How To'],['move','🎯 Shot Fake Move'],['tv','📺 TV Time'],['plan','📅 4-Week Plan'],['pound','Pound'],['low','Low'],['cross','Crossovers'],['wrap','Around Body'],['left','Left Hand'],['right','Right Hand'],['blitz30','30s Blitz'],['blitz60','60s'],['race100','Race 100'],['free','Free']];
 
 /* ---------------- storage ---------------- */
 const store = {
@@ -1143,6 +1155,7 @@ $('closeReplay').onclick=()=>{ $('replay').pause(); $('replaySheet').classList.a
 $('saveVid').onclick=saveReplay;
 $('chips').onclick=e=>{ const b=e.target.closest('.chip'); if(!b) return; if(busy()) return toast('Finish the round first');
   if(b.dataset.id==='tv') return tvOpen();   // own screen, never becomes S.sel
+  if(b.dataset.id==='howto') return htOpen();
   if(b.dataset.id==='move') return mvOpen();
   S.sel=b.dataset.id; store.set('sel',S.sel); state='idle'; $('resOv').classList.add('hidden'); renderDrillInfo(); };
 $('planGrid').onclick=e=>{ const b=e.target.closest('button[data-p]'); if(!b) return; if(busy()) return toast('Finish the round first'); S.planIdx=+b.dataset.p; store.set('planIdx',S.planIdx); state='idle'; $('resOv').classList.add('hidden'); renderDrillInfo(); };
@@ -1328,6 +1341,94 @@ $('mv').onclick=e=>{ const b=e.target.closest('[data-mv]'); if(!b) return; const
   else if(a==='skip'){ M.paused=0; mvNext(); } else if(a==='stop'){ M.full?mvDone():mvOpen(); }
   else if(a==='text') tvText(mvMsg); };
 document.addEventListener('visibilitychange',()=>{ if(!M) return; if(document.hidden){ if(!M.paused) mvPause(); } else tvAwake(); });
+
+/* ===== How To: short lessons with a moving picture. One lesson = one HT entry; Layup Basics is the first. ===== */
+const htCap=s=>s[0].toUpperCase()+s.slice(1);
+const HT_LAYUP={
+  steps:(o,i)=>[ // o = shooting side, i = other side
+    ['Come in from the side',`Dribble with your ${o} hand, halfway between the baseline and the middle. Eyes on the square.`],
+    [`${htCap(o)} foot: BIG step`,'Grab the ball with two hands as you step.'],
+    [`${htCap(i)} foot: small step`,'Shorter and quicker. This is the foot you jump from.'],
+    ['Knee up, hand up',`${htCap(o)} knee and ${o} hand go up together, like a string ties them. Jump UP, not out.`],
+    ['Kiss the square',`Lay it soft on the top corner of the square, on your side. Watch it go in.`]
+  ],
+  miss:(o,i)=>[
+    ['Jumping off the wrong foot',`Say it out loud: “${o}, ${i}, UP.”`],
+    ['Taking a third step','That’s a travel. Two steps after you grab the ball, then it has to leave your hand.'],
+    ['Throwing it too hard','Slow your feet down. Soft hand, let the backboard do the work.'],
+    ['Ending up under the hoop','Jump sooner. You want to go up in front of the rim, not behind it.']
+  ],
+  ladder:(o,i)=>[
+    ['Feet only, no ball',`Walk it and say it: “${o}, ${i}, UP!” Get the order correct 10 times in a row.`],
+    ['Knee-ups, no ball',`Stand on your ${i} foot. ${htCap(o)} knee and ${o} hand up together. 10 times.`],
+    ['One step','Next to the hoop. Step, knee up, off the square. Make 5.'],
+    ['Two steps, walking',`Now with the ball, no dribble: “${o}, ${i}, UP!” Make 5.`],
+    ['One dribble','One dribble, two steps, up. Make 5.'],
+    ['From farther back','Three or four dribbles in. Go only as fast as you can keep your feet in order. Make 5.']
+  ]
+};
+// joint angles in degrees: 0 = down, 90 = toward the hoop, 180 = up. n = shooting (near) side, f = far side.
+// b: ball in hand (0), on the floor (1), or [x,y]. st = lesson step, hold = pause there in ms
+const HT_K=[
+  {st:0,x:34,j:0,l:12,nT:25,nS:-10,fT:-25,fS:-55,nU:15,nF:65,fU:-15,fF:40,b:0,hold:150},
+  {st:0,x:56,j:0,l:12,nT:-22,nS:-55,fT:26,fS:-5,nU:22,nF:35,fU:15,fF:60,b:1,hold:0},
+  {st:1,x:94,j:0,l:14,nT:38,nS:2,fT:-30,fS:-55,nU:15,nF:80,fU:20,fF:84,b:0,hold:650},
+  {st:2,x:119,j:0,l:6,nT:-15,nS:-65,fT:26,fS:0,nU:25,nF:112,fU:30,fF:112,b:0,hold:650},
+  {st:3,x:136,j:5,l:2,nT:82,nS:-4,fT:-6,fS:-12,nU:118,nF:166,fU:78,fF:140,b:0,hold:650},
+  {st:4,x:150,j:20,l:2,nT:86,nS:0,fT:-8,fS:-22,nU:164,nF:174,fU:55,fF:95,b:0,hold:300},
+  {st:4,x:155,j:16,l:2,nT:70,nS:-8,fT:-8,fS:-22,nU:160,nF:168,fU:45,fF:80,b:[206,33],hold:0},
+  {st:4,x:160,j:7,l:3,nT:40,nS:-10,fT:0,fS:-14,nU:120,nF:140,fU:30,fF:60,b:[197,52],hold:0},
+  {st:4,x:164,j:0,l:8,nT:24,nS:-14,fT:14,fS:-22,nU:30,nF:60,fU:20,fF:55,b:[197,120],hold:1100}
+];
+const HT_AT=[0,2,3,4,5]; // key shown when a step is tapped
+let H=null, htRaf=0;
+const htSide=()=>store.get('htSide','right');
+function htPose(k){ const A=(p,a,n)=>[p[0]+n*Math.sin(a*Math.PI/180),p[1]+n*Math.cos(a*Math.PI/180)], c=a=>Math.cos(a*Math.PI/180), F=190, TH=18, SH=18;
+  const drop=Math.max(TH*c(k.nT)+SH*c(k.nS),TH*c(k.fT)+SH*c(k.fS)), h=[k.x,F-3-drop-k.j], s=A(h,180-k.l,25), hd=A(s,180-k.l,12);
+  const nk=A(h,k.nT,TH), na=A(nk,k.nS,SH), fk=A(h,k.fT,TH), fa=A(fk,k.fS,SH), ne=A(s,k.nU,12), nh=A(ne,k.nF,12), fe=A(s,k.fU,12), fh=A(fe,k.fF,12);
+  const ball=k.b===0?[nh[0]+3,nh[1]-(k.nF>100?5:-1)]:k.b===1?[nh[0]+3,F-6]:k.b; return {h,s,hd,nk,na,fk,fa,ne,nh,fe,fh,ball}; }
+const HT_P=HT_K.map(htPose);
+function htMix(i,t){ if(i>=HT_K.length-1) return HT_P[i]; const a=HT_K[i], b=HT_K[i+1], m={};
+  for(const q in a) m[q]=typeof a[q]==='number'&&q!=='b'?a[q]+(b[q]-a[q])*t:a[q]; m.b=0; const p=htPose(m), A=HT_P[i].ball, B=HT_P[i+1].ball; p.ball=a.b===0&&b.b===0?p.ball:[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]; return p; }
+function htPaint(p,st){ const g=$('htMan'); if(!g) return; const L=(...q)=>'M'+q.map(v=>v[0].toFixed(1)+' '+v[1].toFixed(1)).join(' L'), toe=a=>[a[0]+6,a[1]+1];
+  g.innerHTML=`<g fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"><path d="${L(p.s,p.fe,p.fh)}${L(p.h,p.fk,p.fa,toe(p.fa))}" stroke="#8fb3a4"/><path d="${L(p.s,p.h)}" stroke="#f4ecd4"/><circle cx="${p.hd[0]}" cy="${p.hd[1]}" r="7.5" stroke="#f4ecd4" fill="#0c3a2b"/><path d="${L(p.h,p.nk,p.na,toe(p.na))}${L(p.s,p.ne,p.nh)}" stroke="#f6c623"/></g><circle cx="${p.ball[0]}" cy="${p.ball[1]}" r="6" fill="#f0761e" stroke="#281405" stroke-width="1.5"/>`;
+  if(st!==H.st){ H.st=st; const f=Math.min(st,3); document.querySelectorAll('#ht .ftp').forEach(x=>x.classList.toggle('lit',+x.dataset.f===f)); document.querySelectorAll('#ht .chant b').forEach((x,i)=>x.classList.toggle('lit',i===f-1));
+    if(H.play&&store.get('htBeat',false)&&st>0&&st<4) beep([0,523,659,1175][st],.16,.45); document.querySelectorAll('#ht [data-ht=step]').forEach((b,i)=>b.classList.toggle('cur',i===st)); $('htCap').textContent=HT_LAYUP.steps(...H.s)[st][0]; } }
+const HT_MOVE=420;
+function htLoop(now){ if(!H||!H.play) return; const dt=Math.min(60,now-(H.last||now)); H.last=now; H.t+=dt*(store.get('htSlow',false)?.45:1); const k=HT_K[H.i];
+  if(H.t>=k.hold+HT_MOVE||(H.i===HT_K.length-1&&H.t>=k.hold)){ H.t=0; H.i=(H.i+1)%HT_K.length; }
+  const m=Math.max(0,(H.t-HT_K[H.i].hold)/HT_MOVE), nx=HT_K[Math.min(H.i+1,HT_K.length-1)]; htPaint(htMix(H.i,m),m>.85?nx.st:HT_K[H.i].st); htRaf=requestAnimationFrame(htLoop); }
+function htPlay(on){ if(!H) return; cancelAnimationFrame(htRaf); H.play=on; H.last=0; $('htPlay').textContent=on?'❚❚ Pause':'▶ Play'; if(on) htRaf=requestAnimationFrame(htLoop); }
+function htFeet(o){ const X=x=>o==='right'?x:200-x, r=o==='right'?1:-1, [A,B]=o==='right'?['R','L']:['L','R'];
+  const ft=(x,y,n,c,k)=>`<g class="ftp" data-f="${k}"><ellipse rx="10" ry="16" fill="${c}" transform="translate(${X(x)} ${y}) rotate(${-38*r})"/><text x="${X(x)}" y="${y+5.5}" text-anchor="middle" font-size="16" font-weight="800" fill="#06211a">${n}</text></g>`;
+  return `<svg class="htfeet" viewBox="0 0 200 150" role="img" aria-label="Feet from above: big step ${A}, small step ${B}, then jump"><path d="M74 10 H126" stroke="#f4ecd4" stroke-width="4"/><circle cx="100" cy="22" r="9" fill="none" stroke="#f0761e" stroke-width="4"/><path d="M${X(194)} 142 L${X(114)} 38" stroke="rgba(246,198,35,.45)" stroke-width="3" stroke-dasharray="5 6"/>
+  <g class="ftp" data-f="0"><circle cx="${X(186)}" cy="131" r="7" fill="#f0761e"/><text x="${X(164)}" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#f4ecd4">dribble</text></g>${ft(148,82,A,'#f6c623',1)}${ft(126,54,B,'#8fb3a4',2)}
+  <text x="${X(180)}" y="98" text-anchor="middle" font-size="13" font-weight="800" fill="#f6c623">BIG</text><text x="${X(156)}" y="58" text-anchor="middle" font-size="13" font-weight="800" fill="#a9c4b8">small</text>
+  <g class="ftp" data-f="3"><circle cx="${X(118)}" cy="44" r="0"/><text x="${X(72)}" y="58" text-anchor="middle" font-size="20" font-weight="800" fill="#5ff0a0">UP!</text></g></svg>`; }
+function htOpen(){ $('ht').className=''; const o=htSide(), i=o==='right'?'left':'right', got=store.get('htGot',{}), L=HT_LAYUP; cancelAnimationFrame(htRaf); H={s:[o,i],i:0,t:0,st:-1,play:false};
+  $('ht').innerHTML=`<div class="tvhome"><div class="tvtop"><h2>📖 How To</h2><button class="iconbtn" data-ht="close" aria-label="Close">✕</button></div>
+  <div class="mvhd"><b>LAYUP BASICS</b></div>
+  <div class="segc"><button data-ht="side" data-s="left" class="${o==='left'?'on':''}">Left hand</button><button data-ht="side" data-s="right" class="${o==='right'?'on':''}">Right hand</button></div>
+  <div class="htstage"><svg viewBox="0 0 230 200" role="img" aria-label="Player doing a layup"><g${o==='left'?' transform="translate(230 0) scale(-1 1)"':''}><path d="M0 192 H230" stroke="rgba(246,198,35,.5)" stroke-width="3"/><path d="M214 14 V58" stroke="#f4ecd4" stroke-width="4"/><path d="M211.5 28 V42" stroke="#ff5a4f" stroke-width="3"/><path d="M216 48 H226 V192" fill="none" stroke="#6d8f81" stroke-width="4"/><path d="M186 50 L189 66 H205 L208 50" fill="none" stroke="rgba(244,236,212,.5)" stroke-width="1.5"/><path d="M185 50 H212" stroke="#f0761e" stroke-width="4"/><g id="htMan"></g></g></svg>
+    <div class="htcap" id="htCap"></div>
+    <div class="chant"><b>${o}</b><b>${i}</b><b>UP!</b></div>${htFeet(o)}</div>
+  <div class="htctl"><button class="sec" data-ht="play" id="htPlay"></button><button class="sec${store.get('htSlow',false)?' on':''}" data-ht="slow">🐢 Slow</button><button class="sec${store.get('htBeat',false)?' on':''}" data-ht="beat">🔊 Beat</button></div>
+  <p class="hint">Say it out loud: “${o}, ${i}, UP!” Gold = your shooting side. Tap a step to freeze it. Turn on Beat to hear each foot land.</p>
+  <div class="mvchk">${L.steps(o,i).map((x,k)=>`<button data-ht="step" data-i="${k}"><i class="num">${k+1}</i><span><b>${x[0]}</b>${x[1]}</span></button>`).join('')}</div>
+  <div class="mvhd"><b>PRACTICE IN THIS ORDER</b><span>${L.ladder(o,i).filter((_,k)=>got[o+k]).length} of 6</span></div>
+  <div class="mvchk">${L.ladder(o,i).map((x,k)=>`<button data-ht="got" data-i="${k}" role="checkbox" aria-checked="${!!got[o+k]}" class="${got[o+k]?'on':''}"><i>${got[o+k]?'✓':''}</i><span><b>${x[0]}</b>${x[1]}</span></button>`).join('')}</div>
+  <p class="hint">⚠️ Indoors, stop at “One dribble” and keep it slow. Do the running ones in a gym or driveway with room past the hoop.</p>
+  <div class="mvhd"><b>FIX IT</b></div>
+  <div class="tvlist htfix">${L.miss(o,i).map(x=>`<div><span><b>${x[0]}</b><br>${x[1]}</span></div>`).join('')}</div>
+  <button class="go" data-ht="close">Done</button></div>`;
+  htPaint(HT_P[0],0); htPlay(!matchMedia('(prefers-reduced-motion: reduce)').matches); }
+function htClose(){ cancelAnimationFrame(htRaf); H=null; $('ht').className='hidden'; $('ht').innerHTML=''; }
+$('ht').onclick=e=>{ const b=e.target.closest('[data-ht]'); if(!b) return; const a=b.dataset.ht, k=+b.dataset.i, y=$('ht').scrollTop;
+  if(a==='close') htClose(); else if(a==='play'){ ensureAudio(); htPlay(!H.play); }
+  else if(a==='slow'||a==='beat'){ const q=a==='slow'?'htSlow':'htBeat', v=!store.get(q,false); store.set(q,v); b.classList.toggle('on',v); if(a==='beat'&&v){ ensureAudio(); beep(659,.16,.45); } }
+  else if(a==='side'){ store.set('htSide',b.dataset.s); htOpen(); $('ht').scrollTop=y; }
+  else if(a==='step'){ htPlay(false); H.i=HT_AT[k]; H.t=0; htPaint(HT_P[H.i],k); $('ht').querySelector('.htstage').scrollIntoView({block:'center',behavior:'smooth'}); }
+  else if(a==='got'){ const g=store.get('htGot',{}), q=H.s[0]+k; g[q]=!g[q]; store.set('htGot',g); htOpen(); $('ht').scrollTop=y; } };
 
 $('sheet').onclick=e=>{ if(e.target.id==='sheet') closeSheet(); };
 $('modeSeg').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; if(busy()) return toast('Finish the round first');
